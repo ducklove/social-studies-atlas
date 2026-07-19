@@ -1,9 +1,9 @@
 // ============================================================
 // 국가 정보 패널 — 국기, 기본 정보, 통계, 이웃 나라, 위키 요약
 // ============================================================
-import { URLS, CONTINENT_KO, INCOME_KO, WIKI_OVERRIDE } from './config.js';
+import { URLS, CONTINENT_KO, INCOME_KO, WIKI_OVERRIDE, RELIGION } from './config.js';
 import { store, on, emit } from './store.js';
-import { fmtPop, fmtArea, fmtDensity, fmtUsdMd, fmtUsd, escHtml } from './utils.js';
+import { fmtPop, fmtArea, fmtDensity, fmtUsdMd, fmtUsd, fmtByKey, escHtml } from './utils.js';
 import { flyToCountry, selectCountry } from './globe.js';
 
 const wikiCache = new Map();
@@ -77,6 +77,17 @@ function render(iso3) {
       ${row('언어', langs ? escHtml(langs) : null)}
       ${row('통화', currencies ? escHtml(currencies) : null)}
     </dl>
+    <div class="panel-section">
+      <h3>기후·환경·사회</h3>
+      <dl class="facts">
+        ${row('연평균 기온', r.temp != null ? `${fmtByKey('temp', r.temp)} <small>(1995–2014)</small>` : null)}
+        ${row('연 강수량', r.precip != null ? `${fmtByKey('mm', r.precip)} <small>(1995–2014)</small>` : null)}
+        ${row('산림 비율', r.forest != null ? `${fmtByKey('pct', r.forest)}${r.forestY ? ` <small>(${r.forestY})</small>` : ''}` : null)}
+        ${row('1인당 CO₂', r.co2 != null ? `${fmtByKey('co2', r.co2)}${r.co2Y ? ` <small>(${r.co2Y})</small>` : ''}` : null)}
+        ${row('1인당 전력', r.elec != null ? `${fmtByKey('kwh', r.elec)}${r.elecY ? ` <small>(${r.elecY})</small>` : ''}` : null)}
+        ${row('최다 종교', r.religion ? escHtml(RELIGION.map[r.religion]?.label || '기타') : null)}
+      </dl>
+    </div>
     ${neighbors ? `<div class="panel-section"><h3>이웃 나라</h3><div class="chips">${neighbors}</div></div>`
       : '<div class="panel-section"><h3>이웃 나라</h3><div class="panel-note">육지로 맞닿은 나라가 없어요 (섬나라 등)</div></div>'}
     <div class="panel-section" id="wiki-box">

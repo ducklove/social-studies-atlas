@@ -50,12 +50,18 @@ export function fmtArea(n) { return n == null ? '—' : `${nfInt.format(Math.rou
 export function fmtDensity(n) { return n == null ? '—' : `${nfInt.format(Math.round(n))}명/km²`; }
 
 export function fmtByKey(key, v) {
+  if (v == null) return '—';
   switch (key) {
-    case 'pop': return v == null ? '—' : `${fmtPop(v)} 명`;
+    case 'pop': return `${fmtPop(v)} 명`;
     case 'density': return fmtDensity(v);
     case 'usdMd': return fmtUsdMd(v);
     case 'usd': return fmtUsd(v);
     case 'area': return fmtArea(v);
+    case 'temp': return `${v > 0 ? '+' : ''}${Math.round(v * 10) / 10}°C`;
+    case 'mm': return `${nfInt.format(Math.round(v))} mm`;
+    case 'pct': return `${Math.round(v * 10) / 10}%`;
+    case 'co2': return `${Math.round(v * 10) / 10} t`;
+    case 'kwh': return v >= 1000 ? `${(v / 1000).toFixed(1).replace(/\.0$/, '')}천 kWh` : `${fmtInt(v)} kWh`;
     default: return fmtInt(v);
   }
 }

@@ -1,0 +1,7 @@
+# 원본 대용량 데이터 (data/build.mjs로 data/*.geojson·json 스냅숏 생성)
+data/raw/
+
+# OS·에디터 부산물
+Thumbs.db
+.DS_Store
+*.log

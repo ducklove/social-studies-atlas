@@ -1,0 +1,54 @@
+{
+ "roads": {
+  "label": "고속도로·주요 도로",
+  "cite": "Natural Earth 1:10m 도로망 (v5.1.1, 2022)",
+  "note": "북미·유럽·동아시아 등 주요 간선 위주(지역별 정밀도 차이 있음)"
+ },
+ "rail": {
+  "label": "철도",
+  "cite": "Natural Earth 1:10m 철도망 (v5.1.1, 2022)"
+ },
+ "koppen": {
+  "label": "쾨펜 기후구분 · 식생대",
+  "cite": "쾨펜-가이거 기후구분 1976–2000 관측 평년값 (Rubel & Kottek 2010)"
+ },
+ "powerplants": {
+  "label": "발전소(연료별)",
+  "cite": "WRI Global Power Plant Database v1.3.0 (2021 공개)",
+  "note": "설비용량 200MW 이상만 표시"
+ },
+ "religion": {
+  "label": "최다 종교",
+  "cite": "samayo/country-json 취합(위키백과·Pew 기반) — 각국 최다 신자 종교, 연도 미상"
+ },
+ "temp": {
+  "label": "연평균 기온",
+  "cite": "세계은행 CCKP · CMIP6 관측기반 평년값 (1995–2014)",
+  "unit": "°C"
+ },
+ "precip": {
+  "label": "연 강수량",
+  "cite": "세계은행 CCKP · CMIP6 관측기반 평년값 (1995–2014)",
+  "unit": "mm"
+ },
+ "elec": {
+  "label": "1인당 전력 소비",
+  "cite": "Our World in Data · Energy Institute 통계리뷰 (2024)",
+  "unit": "kWh"
+ },
+ "co2": {
+  "label": "1인당 CO₂ 배출량",
+  "cite": "Global Carbon Project / Our World in Data (2024)",
+  "unit": "t"
+ },
+ "forest": {
+  "label": "산림 면적 비율",
+  "cite": "세계은행 (AG.LND.FRST.ZS, 2021–2023)",
+  "unit": "%"
+ },
+ "airtraffic": {
+  "label": "항공 여객(주요 공항)",
+  "cite": "ACI World 세계 공항 여객 순위 (2023, 잠정)",
+  "unit": "만 명"
+ }
+}

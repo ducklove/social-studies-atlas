@@ -1,9 +1,10 @@
 // ============================================================
 // 오버레이 — 국경, 지명, 도시, 경위선, 회귀선, 밤낮, 지진, 지각판, 음영기복
 // ============================================================
-import { URLS, BASEMAPS, PAL, OVERLAYS } from './config.js';
+import { URLS, BASEMAPS, PAL, OVERLAYS, FUEL, AIRPORTS } from './config.js';
 import { store, emit } from './store.js';
-import { firstSymbolId, relTime, toast } from './utils.js';
+import { firstSymbolId, relTime, toast, escHtml } from './utils.js';
+import { ensureDataset, reattachDatasetSources } from './datasets.js';
 
 let quakesData = null;   // USGS 지진 캐시
 let platesData = null;
@@ -252,6 +253,106 @@ const defs = {
     },
     remove(map) { rm(map, 'ov-plates'); },
   },
+
+  // ---- 교통·인프라 ----
+  highways: {
+    prepare() { return ensureDataset('roads'); },
+    add(map) {
+      if (!map.getSource('atlas-roads')) return;
+      addBelowSymbols(map, {
+        id: 'ov-roads', type: 'line', source: 'atlas-roads',
+        layout: { 'line-cap': 'round', 'line-join': 'round' },
+        paint: {
+          'line-color': ['case', ['==', ['get', 'hw'], 1], '#ff8f4d', 'rgba(255,143,77,0.55)'],
+          'line-width': ['interpolate', ['linear'], ['zoom'],
+            2, ['case', ['==', ['get', 'hw'], 1], 0.6, 0.3],
+            6, ['case', ['==', ['get', 'hw'], 1], 1.6, 0.8],
+            10, ['case', ['==', ['get', 'hw'], 1], 3, 1.6]],
+        },
+      });
+    },
+    remove(map) { rm(map, 'ov-roads'); },
+  },
+
+  railways: {
+    prepare() { return ensureDataset('rail'); },
+    add(map) {
+      if (!map.getSource('atlas-rail')) return;
+      addBelowSymbols(map, {
+        id: 'ov-rail', type: 'line', source: 'atlas-rail',
+        paint: {
+          'line-color': isDark() ? 'rgba(220,228,240,0.8)' : 'rgba(70,80,100,0.85)',
+          'line-width': ['interpolate', ['linear'], ['zoom'], 2, 0.5, 8, 1.3],
+          'line-dasharray': [3, 2],
+        },
+      });
+    },
+    remove(map) { rm(map, 'ov-rail'); },
+  },
+
+  airtraffic: {
+    add(map) {
+      if (!map.getSource('atlas-air')) {
+        map.addSource('atlas-air', {
+          type: 'geojson',
+          data: {
+            type: 'FeatureCollection',
+            features: AIRPORTS.map((a) => ({
+              type: 'Feature',
+              properties: { n: a.n, i: a.i, p: a.p },
+              geometry: { type: 'Point', coordinates: a.c },
+            })),
+          },
+        });
+      }
+      addTop(map, {
+        id: 'ov-air-glow', type: 'circle', source: 'atlas-air',
+        paint: {
+          'circle-radius': ['interpolate', ['linear'], ['get', 'p'], 20, 8, 50, 16, 105, 30],
+          'circle-color': 'rgba(255,209,102,0.18)', 'circle-blur': 0.8,
+        },
+      });
+      addTop(map, {
+        id: 'ov-air', type: 'circle', source: 'atlas-air',
+        paint: {
+          'circle-radius': ['interpolate', ['linear'], ['get', 'p'], 20, 3.5, 50, 7, 105, 13],
+          'circle-color': '#ffd166', 'circle-opacity': 0.85,
+          'circle-stroke-color': 'rgba(40,30,10,0.7)', 'circle-stroke-width': 1,
+        },
+      });
+      addTop(map, {
+        id: 'ov-air-label', type: 'symbol', source: 'atlas-air', minzoom: 2.2,
+        layout: {
+          'text-field': ['get', 'n'], 'text-font': ['Noto Sans Bold'],
+          'text-size': ['interpolate', ['linear'], ['get', 'p'], 20, 10, 105, 14],
+          'text-offset': [0, 1.1], 'text-anchor': 'top',
+          'symbol-sort-key': ['-', 200, ['get', 'p']],
+        },
+        paint: { 'text-color': '#ffe6a8', 'text-halo-color': 'rgba(0,0,0,0.7)', 'text-halo-width': 1.3 },
+      });
+    },
+    remove(map) { rm(map, 'ov-air', 'ov-air-glow', 'ov-air-label'); },
+  },
+
+  powerplants: {
+    prepare() { return ensureDataset('powerplants'); },
+    add(map) {
+      if (!map.getSource('atlas-powerplants')) return;
+      const fuelMatch = ['match', ['get', 'f']];
+      for (const k of FUEL.order) fuelMatch.push(k, FUEL.map[k].color);
+      fuelMatch.push('#9aa3af');
+      addTop(map, {
+        id: 'ov-pp', type: 'circle', source: 'atlas-powerplants',
+        paint: {
+          'circle-radius': ['interpolate', ['linear'], ['get', 'c'], 200, 2.2, 1000, 4, 3000, 7, 8000, 12, 20000, 20],
+          'circle-color': fuelMatch,
+          'circle-opacity': 0.82,
+          'circle-stroke-color': 'rgba(0,0,0,0.35)', 'circle-stroke-width': 0.5,
+        },
+      });
+    },
+    remove(map) { rm(map, 'ov-pp'); },
+  },
 };
 
 // ---- 상태 관리 ------------------------------------------------
@@ -274,6 +375,7 @@ export async function setOverlay(key, enabled, { manual = true } = {}) {
 // 스타일 교체 후 현재 상태 복원
 export function reapplyOverlays(map) {
   ensureCoreSources(map);
+  reattachDatasetSources(); // 지연 로드된 도로·철도·발전소 소스 재등록
   for (const { key } of OVERLAYS) {
     if (store.overlays[key]) {
       try { defs[key].add(map); } catch (e) { console.error(`reapply ${key}`, e); }
@@ -309,6 +411,32 @@ export function wireQuakePopups(map, maplibregl) {
   });
   map.on('mouseenter', 'ov-quakes', () => { map.getCanvas().style.cursor = 'pointer'; });
   map.on('mouseleave', 'ov-quakes', () => { map.getCanvas().style.cursor = ''; });
+
+  // 발전소 팝업
+  map.on('click', 'ov-pp', (e) => {
+    const f = e.features?.[0]; if (!f) return;
+    const p = f.properties;
+    const fuel = FUEL.map[p.f]?.label || '기타';
+    new maplibregl.Popup({ closeButton: true, maxWidth: '240px' })
+      .setLngLat(e.lngLat)
+      .setHTML(`<div class="quake-pop"><b>${escHtml(p.n || '발전소')}</b><br>
+        <span>연료: ${fuel} · 설비 ${Number(p.c).toLocaleString('ko-KR')} MW</span></div>`)
+      .addTo(map);
+  });
+  // 공항 팝업
+  map.on('click', 'ov-air', (e) => {
+    const f = e.features?.[0]; if (!f) return;
+    const p = f.properties;
+    new maplibregl.Popup({ closeButton: true, maxWidth: '240px' })
+      .setLngLat(e.lngLat)
+      .setHTML(`<div class="quake-pop"><b>${escHtml(p.n)} 공항</b> (${escHtml(p.i)})<br>
+        <span>연 여객 약 ${p.p}백만 명</span><br><small>ACI World, 2023 잠정</small></div>`)
+      .addTo(map);
+  });
+  for (const lyr of ['ov-pp', 'ov-air']) {
+    map.on('mouseenter', lyr, () => { map.getCanvas().style.cursor = 'pointer'; });
+    map.on('mouseleave', lyr, () => { map.getCanvas().style.cursor = ''; });
+  }
 }
 
 // ---- 데이터 생성기 --------------------------------------------

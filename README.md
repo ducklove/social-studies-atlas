@@ -28,6 +28,38 @@ python -m http.server 8137
 - **🧭 지리 퀴즈** — 나라 이름/국기 보고 지구본에서 찾기, 연속 정답 보너스, 최고 기록 저장
 - **✈️ 세계 투어** — 위성·3D 지형으로 14개 명소 자동 비행 (서울, 독도, 에베레스트, 그랜드캐니언 …)
 
+### 실제 사회과부도 주제도 (기준 연도 명기)
+
+주제도는 왼쪽 독의 **인구·경제 / 기후·식생 / 환경·자원 / 문화** 그룹으로 정리되며, 각 범례에 자료 출처와 **기준 연도**가 표시됩니다.
+
+| 분류 | 주제도 | 자료 · 기준 연도 |
+|---|---|---|
+| 기후·식생 | 기후 구분(쾨펜), 식생대 | 쾨펜-가이거 1976–2000 (Rubel & Kottek) |
+| 기후·식생 | 연평균 기온, 연 강수량 | 세계은행 CCKP · CMIP6 평년값 1995–2014 |
+| 환경·자원 | 산림 면적 비율 | 세계은행 2021–2023 |
+| 환경·자원 | 1인당 CO₂ 배출량 | Global Carbon Project / OWID |
+| 환경·자원 | 1인당 전력 소비 | OWID · Energy Institute |
+| 문화 | 최다 종교 | samayo/country-json (위키백과·Pew 기반) |
+
+교통·전력은 **오버레이(교통·인프라 그룹)** 로 제공합니다.
+
+- **고속도로·주요 도로**, **철도** — Natural Earth 1:10m (2022)
+- **항공 교통량** — 세계 주요 공항 여객 규모 (ACI World 2023, 원 크기 = 연 여객)
+- **발전소(연료별)** — WRI Global Power Plant Database v1.3.0 (2021), 200MW 이상, 연료별 색·설비용량별 크기
+
+국가 정보 패널에도 해당 국가의 연평균 기온·강수량·산림·CO₂·전력·최다 종교가 기준 연도와 함께 표시됩니다.
+
+### 데이터 갱신 (전처리)
+
+교통·기후·전력·환경·종교 데이터는 원본을 내려받아 `data/build.mjs`로 경량 스냅숏을 만듭니다. 원본(`data/raw/`, 100MB+)은 git에 포함하지 않습니다.
+
+```bash
+# data/raw/에 원본(Natural Earth roads/rail, GPPD, OWID, Köppen, samayo religion) 배치 후
+node --max-old-space-size=3072 data/build.mjs
+# → data/{transport-roads,transport-rail,koppen,powerplants}.geojson,
+#    data/{climate,metrics,religion,sources}.json 생성 (CCKP·세계은행 지표는 빌드 중 API 호출)
+```
+
 ## 프로젝트 구조
 
 ```

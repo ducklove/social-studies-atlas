@@ -130,11 +130,27 @@ a { color: #7db4f5; }
 
 .radio-row, .check-row {
   display: flex; align-items: center; gap: 9px;
-  padding: 5.5px 4px; font-size: 13.5px; cursor: pointer;
+  padding: 5px 4px; font-size: 13.5px; cursor: pointer;
   border-radius: 8px;
 }
 .radio-row:hover, .check-row:hover { background: rgba(255, 255, 255, 0.05); }
-.radio-row input, .check-row input { accent-color: var(--accent); margin: 0; }
+.radio-row input, .check-row input { accent-color: var(--accent); margin: 0; flex: none; }
+.dock-group {
+  font-size: 10.5px; color: var(--muted); font-weight: 700;
+  letter-spacing: 0.06em; margin: 8px 0 2px 4px;
+  text-transform: uppercase; opacity: 0.85;
+}
+.dock-group:first-child { margin-top: 4px; }
+
+/* 오버레이 범례 */
+#overlay-legend {
+  background: var(--panel-soft); border: 1px solid var(--border);
+  border-radius: 10px; padding: 10px 12px; font-size: 12.5px; margin-top: 8px;
+}
+.legend-div { height: 1px; background: var(--border); margin: 8px 0; }
+.legend-row .dot { width: 11px; height: 11px; border-radius: 50%; flex: none; border: 1px solid rgba(255,255,255,0.2); }
+.legend-row .line-sw { width: 16px; height: 0; border-top: 3px solid #ff8f4d; flex: none; }
+.legend-row .line-sw.dash { border-top-style: dashed; border-top-color: #c3ccda; }
 
 /* 범례 */
 #legend {

@@ -8,6 +8,8 @@ export const store = {
   countries: [],           // 국가 레코드 배열
   byIso3: new Map(),
   geojson: null,           // 국가 경계 FeatureCollection (병합된 속성 포함)
+  climate: {}, metrics: {}, religion: {}, sources: {}, // 주제 데이터
+  datasets: {},            // 지연 로드된 대형 데이터셋 캐시 (koppen/roads/rail/powerplants)
   labelPoints: null,       // 나라 이름 라벨 포인트 FC
   places: null,            // 도시 FC
   capitals: new Map(),     // iso3 → { nameKo, lng, lat }

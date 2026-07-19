@@ -25,6 +25,14 @@ export async function loadData(onProgress = () => {}) {
     steps.map(([label, url]) => fetchJson(url).then((j) => { report(label); return j; })),
   );
 
+  // 소형 주제 데이터(기후·지표·종교·출처)는 함께 즉시 로드해 국가 속성에 병합
+  const [climate, metrics, religion, srcJson] = await Promise.all(
+    [URLS.climate, URLS.metrics, URLS.religion, URLS.sources]
+      .map((u) => fetchJson(u).catch(() => ({}))),
+  );
+  store.climate = climate; store.metrics = metrics; store.religion = religion;
+  store.sources = srcJson;
+
   // ---- world-countries 색인 ----
   const metaBy = new Map(metaArr.map((m) => [m.cca3, m]));
 
@@ -87,6 +95,15 @@ export async function loadData(onProgress = () => {}) {
       latlng: m?.latlng || (num(getP(p, 'LABEL_Y')) != null ? [getP(p, 'LABEL_Y'), getP(p, 'LABEL_X')] : null),
       meta: m || null,
     };
+    // 주제 데이터 병합 (기후·전력·CO2·산림·종교)
+    const cl = climate[iso3] || {};
+    const mt = metrics[iso3] || {};
+    rec.temp = cl.t ?? null; rec.precip = cl.p ?? null;
+    rec.elec = mt.elec?.v ?? null; rec.elecY = mt.elec?.y ?? null;
+    rec.co2 = mt.co2?.v ?? null; rec.co2Y = mt.co2?.y ?? null;
+    rec.forest = mt.forest?.v ?? null; rec.forestY = mt.forest?.y ?? null;
+    rec.religion = religion[iso3] || null;
+
     recs.push(rec);
     Object.assign(p, {
       P_ISO3: iso3 || '', P_ISO2: iso2, P_NAMEKO: nameKo,
@@ -94,6 +111,8 @@ export async function loadData(onProgress = () => {}) {
       P_DENSITY: density != null ? Math.round(density * 10) / 10 : null,
       P_GDPMD: gdpMd, P_GDPPC: gdppc != null ? Math.round(gdppc) : null,
       P_CONTINENT: rec.continent, P_INCOME: income,
+      P_TEMP: rec.temp, P_PRECIP: rec.precip, P_ELEC: rec.elec,
+      P_CO2: rec.co2, P_FOREST: rec.forest, P_RELIGION: rec.religion,
     });
     if (rec.labelX != null && rec.labelY != null) {
       labelFeatures.push({

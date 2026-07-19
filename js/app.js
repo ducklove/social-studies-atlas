@@ -1,7 +1,7 @@
 // ============================================================
 // 부트스트랩 — 초기화 순서, UI 배선, 별 배경
 // ============================================================
-import { BASEMAPS, THEMES, OVERLAYS } from './config.js';
+import { BASEMAPS, THEMES, THEME_GROUPS, OVERLAYS, FUEL } from './config.js';
 import { store, on, emit } from './store.js';
 import { toast } from './utils.js';
 import { loadData } from './data.js';
@@ -81,19 +81,52 @@ function renderDock() {
       <span class="bm-emoji">${b.emoji}</span><span>${b.label}</span>
     </button>`).join('');
 
-  const thBox = document.getElementById('dock-themes');
-  thBox.innerHTML = Object.entries(THEMES).map(([key, t]) => `
+  const themeRadio = (key) => `
     <label class="radio-row">
       <input type="radio" name="theme" value="${key}" ${key === store.theme ? 'checked' : ''}>
-      <span>${t.label}</span>
-    </label>`).join('');
+      <span>${THEMES[key].label}</span>
+    </label>`;
+  const thBox = document.getElementById('dock-themes');
+  thBox.innerHTML = themeRadio('none') +
+    THEME_GROUPS.map((g) => `
+      <div class="dock-group">${g.label}</div>
+      ${g.keys.map(themeRadio).join('')}`).join('');
 
   const ovBox = document.getElementById('dock-overlays');
-  ovBox.innerHTML = OVERLAYS.map((o) => `
-    <label class="check-row">
-      <input type="checkbox" data-ov="${o.key}" ${store.overlays[o.key] ? 'checked' : ''}>
-      <span>${o.label}</span>
-    </label>`).join('');
+  const ovGroups = [...new Set(OVERLAYS.map((o) => o.group))];
+  ovBox.innerHTML = ovGroups.map((grp) => `
+    <div class="dock-group">${grp}</div>
+    ${OVERLAYS.filter((o) => o.group === grp).map((o) => `
+      <label class="check-row">
+        <input type="checkbox" data-ov="${o.key}" ${store.overlays[o.key] ? 'checked' : ''}>
+        <span>${o.label}</span>
+      </label>`).join('')}`).join('');
+}
+
+// 데이터 오버레이(발전소·항공·교통망)용 별도 범례
+function renderOverlayLegend() {
+  const box = document.getElementById('overlay-legend');
+  if (!box) return;
+  const O = store.overlays; const S = store.sources || {};
+  const parts = [];
+  if (O.powerplants) {
+    parts.push(`<div class="legend-title">발전소 (연료별)</div>` +
+      FUEL.order.map((k) => `<div class="legend-row"><span class="dot" style="background:${FUEL.map[k].color}"></span><span>${FUEL.map[k].label}</span></div>`).join('') +
+      `<div class="legend-src">● 크기 = 설비용량 · ${S.powerplants?.cite || ''}</div>`);
+  }
+  if (O.airtraffic) {
+    parts.push(`<div class="legend-title">항공 교통량</div>
+      <div class="legend-row"><span class="dot" style="background:#ffd166"></span><span>주요 공항 (● 크기 = 연 여객)</span></div>
+      <div class="legend-src">${S.airtraffic?.cite || 'ACI World 2023'}</div>`);
+  }
+  if (O.highways || O.railways) {
+    const rows = [];
+    if (O.highways) rows.push(`<div class="legend-row"><span class="line-sw" style="background:#ff8f4d"></span><span>고속도로·주요 도로</span></div>`);
+    if (O.railways) rows.push(`<div class="legend-row"><span class="line-sw dash"></span><span>철도</span></div>`);
+    parts.push(`<div class="legend-title">교통망</div>${rows.join('')}<div class="legend-src">Natural Earth 1:10m (2022)</div>`);
+  }
+  box.innerHTML = parts.join('<div class="legend-div"></div>');
+  box.hidden = parts.length === 0;
 }
 
 function syncDock() {
@@ -120,6 +153,7 @@ function wireUi() {
     if (ov) setOverlay(ov.dataset.ov, ov.checked);
   });
   on('overlays:changed', syncDock);
+  on('overlays:changed', renderOverlayLegend);
   on('basemap:changed', syncDock);
 
   // 상단 내비게이션

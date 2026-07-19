@@ -67,6 +67,7 @@ export function initMap() {
   map.on('mousemove', 'atlas-hit', onHoverMove);
   map.on('mouseleave', 'atlas-hit', onHoverLeave);
   map.on('click', 'atlas-hit', (e) => {
+    if (store.koreaActive) return; // 국내 뷰에서는 시·도 클릭(kr-fill)만 처리
     const f = e.features?.[0];
     if (!f) return;
     const iso3 = f.properties.P_ISO3;
@@ -74,8 +75,8 @@ export function initMap() {
     selectCountry(iso3);
   });
   map.on('click', (e) => {
-    // 국가 밖(바다) 클릭 → 선택 해제 (퀴즈 중에는 무시)
-    if (store.quizActive) return;
+    // 국가 밖(바다) 클릭 → 선택 해제 (퀴즈·국내 뷰 중에는 무시)
+    if (store.quizActive || store.koreaActive) return;
     const hits = map.queryRenderedFeatures(e.point, { layers: map.getLayer('atlas-hit') ? ['atlas-hit'] : [] });
     if (!hits.length) selectCountry(null);
   });
@@ -83,6 +84,17 @@ export function initMap() {
     map.on(ev, () => { if (spinning && !store.tourActive) setSpin(false, { silent: true }); });
   }
   map.on('moveend', () => { if (spinning) spinStep(); });
+
+  // 최소 줌에서 휠을 더 밀어 축소하면 → 태양계 뷰 진입
+  let zoomOutAccum = 0, zoomOutTimer = null;
+  map.getCanvas().addEventListener('wheel', (e) => {
+    if (store.solarActive || store.quizActive || store.tourActive || store.koreaActive) return;
+    if (e.deltaY <= 0 || map.getZoom() > map.getMinZoom() + 0.05) { zoomOutAccum = 0; return; }
+    zoomOutAccum += e.deltaY;
+    clearTimeout(zoomOutTimer);
+    zoomOutTimer = setTimeout(() => { zoomOutAccum = 0; }, 900);
+    if (zoomOutAccum > 260) { zoomOutAccum = 0; emit('solar:enter'); }
+  }, { passive: true });
 
   wireQuakePopups(map, maplibregl);
   return map;
@@ -151,6 +163,7 @@ function ensureInteractionLayers(map) {
 
 // ---- 호버 ----
 function onHoverMove(e) {
+  if (store.koreaActive) { hideTip(); return; } // 국내 뷰: 세계용 툴팁·하이라이트 억제
   const map = store.map;
   const f = e.features?.[0];
   if (!f) return;
@@ -204,6 +217,7 @@ export function selectCountry(iso3) {
 export function flyToCountry(iso3, { select = true } = {}) {
   const rec = store.byIso3.get(iso3);
   if (!rec) return;
+  if (store.koreaActive) emit('korea:force-exit'); // 국내 뷰 중 검색·통계 이동은 세계 뷰로 복귀
   const center = rec.labelX != null ? [rec.labelX, rec.labelY]
     : rec.latlng ? [rec.latlng[1], rec.latlng[0]] : null;
   if (!center) return;

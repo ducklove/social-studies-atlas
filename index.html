@@ -32,10 +32,12 @@
       </div>
     </div>
     <nav id="topnav">
+      <button data-nav="korea">🇰🇷 국내</button>
       <button data-nav="stats">📊 통계</button>
       <button data-nav="compare">⚖️ 비교</button>
       <button data-nav="quiz">🧭 퀴즈</button>
       <button data-nav="tour">✈️ 세계 투어</button>
+      <button data-nav="solar">🪐 태양계</button>
       <button data-nav="help" title="도움말">❔</button>
     </nav>
     <div class="search-wrap">
@@ -68,6 +70,24 @@
   <!-- 오른쪽: 국가 정보 패널 -->
   <aside id="country-panel" hidden></aside>
 
+  <!-- 국내(시·도) 뷰 카드 -->
+  <aside id="korea-card" hidden></aside>
+
+  <!-- 태양계 시뮬레이션 뷰 -->
+  <div id="solar-view" hidden>
+    <canvas id="solar-canvas"></canvas>
+    <div class="solar-topbar">
+      <button id="solar-exit" class="btn">🌏 지구본으로</button>
+      <div class="solar-title">
+        <h2>태양계 시뮬레이션</h2>
+        <span id="solar-date"></span>
+      </div>
+      <div id="solar-speeds"></div>
+    </div>
+    <div id="solar-card" hidden></div>
+    <div class="solar-note">궤도 간격은 로그 배율로 압축 · 행성 크기는 실제 비율이 아님 · 위치는 J2000 평균 궤도 근사</div>
+  </div>
+
   <!-- 하단 카드: 퀴즈 / 투어 -->
   <div id="quiz-card" class="bottom-card" hidden></div>
   <div id="tour-card" class="bottom-card" hidden></div>
@@ -85,6 +105,8 @@
         <li>🗺️ 왼쪽 패널에서 <b>배경지도·주제도·오버레이</b>를 자유롭게 조합하세요</li>
         <li>⛰️ 오른쪽 아래 산 버튼으로 <b>3D 지형</b>을 켜고 히말라야를 확대해 보세요</li>
         <li>🌗 <b>낮과 밤</b> 오버레이는 실제 시각 기준으로 1분마다 갱신돼요</li>
+        <li>🇰🇷 <b>국내</b> 버튼: 시·도 단위 인구·GRDP 주제도 (시·도 클릭 시 상세)</li>
+        <li>🪐 끝까지 <b>축소한 뒤 휠을 더 밀면</b> 태양계로 나가요 (행성 클릭 → 정보)</li>
         <li>⌨️ <b>/</b> 검색창 · <b>Esc</b> 창 닫기</li>
       </ul>
       <h3>추천 탐구 활동</h3>
@@ -117,6 +139,9 @@
         <li><b>산림 면적 비율</b> — 세계은행 (2021–2023)</li>
         <li><b>항공 여객</b> — ACI World 세계 공항 순위 (2023, 잠정)</li>
         <li><b>종교 분포</b> — samayo/country-json 취합 (위키백과·Pew 기반, 최다 종교)</li>
+        <li><b>대한민국 시·도</b> — 경계 통계청(2018) · 인구 행정안전부 주민등록(2024.12 근사) · GRDP 통계청(2022 잠정)</li>
+        <li><b>세계 행정구역(주·도)·도시 인구</b> — Natural Earth 1:10m (2022, 도시 인구는 POP_MAX 추정)</li>
+        <li><b>태양계</b> — 행성 위치 J2000 평균 궤도 요소 근사 · 물리량 NASA/IAU 공표값(2024)</li>
         <li><b>백과 요약</b> — 한국어 위키백과 (CC BY-SA 4.0)</li>
       </ul>
       <p class="help-note">국경과 지명 표기는 데이터 제공처 기준으로, 대한민국 정부의 공식 입장과 다를 수 있습니다. 인구·GDP 등 수치는 교육용 근사값입니다.</p>

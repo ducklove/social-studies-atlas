@@ -16,6 +16,10 @@ export const URLS = {
   roads: 'data/transport-roads.geojson',      // 고속도로·주요 도로
   rail: 'data/transport-rail.geojson',        // 철도
   powerplants: 'data/powerplants.geojson',    // 발전소(연료별, 200MW+)
+  korea: 'data/korea-sido.geojson',           // 대한민국 시·도 (경계+통계)
+  admin1Lines: 'data/admin1-lines.geojson',   // 세계 주·도 경계선
+  admin1Labels: 'data/admin1-labels.geojson', // 세계 주·도 라벨 포인트
+  citypop: 'data/citypop.geojson',            // 도시 인구 점(1만 이상, 한국어 이름)
   quakes: 'https://earthquake.usgs.gov/earthquakes/feed/v1.0/summary/2.5_month.geojson',
   terrainTiles: 'https://s3.amazonaws.com/elevation-tiles-prod/terrarium/{z}/{x}/{y}.png',
   esriImagery: 'https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}',
@@ -274,6 +278,9 @@ export const OVERLAYS = [
   { key: 'railways',  label: '철도',                   def: false, group: '교통·인프라', dataset: 'rail',  srcKey: 'rail' },
   { key: 'airtraffic', label: '항공 교통량(주요 공항)', def: false, group: '교통·인프라', srcKey: 'airtraffic' },
   { key: 'powerplants', label: '발전소(연료별)',       def: false, group: '교통·인프라', dataset: 'powerplants', srcKey: 'powerplants' },
+  // 지역 세분화 (국가보다 작은 단위)
+  { key: 'admin1',  label: '행정구역 경계(주·도)', def: false, group: '지역 세분화', srcKey: 'admin1' },
+  { key: 'citypop', label: '도시 인구(점묘)',      def: false, group: '지역 세분화', srcKey: 'citypop' },
 ];
 
 // ---- 지리 퀴즈 ------------------------------------------------

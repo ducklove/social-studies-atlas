@@ -10,6 +10,10 @@ const DEFS = {
   roads:       { url: URLS.roads,       src: 'atlas-roads',   loading: '도로망 자료를 불러오는 중… (수 MB)' },
   rail:        { url: URLS.rail,        src: 'atlas-rail',    loading: '철도망 자료를 불러오는 중… (수 MB)' },
   powerplants: { url: URLS.powerplants, src: 'atlas-powerplants', loading: '발전소 자료를 불러오는 중…' },
+  korea:        { url: URLS.korea,        src: 'atlas-korea',         loading: '대한민국 시·도 자료를 불러오는 중…' },
+  admin1lines:  { url: URLS.admin1Lines,  src: 'atlas-admin1-lines',  loading: '세계 행정구역 경계를 불러오는 중… (수 MB)' },
+  admin1labels: { url: URLS.admin1Labels, src: 'atlas-admin1-labels', loading: '행정구역 이름을 불러오는 중…' },
+  citypop:      { url: URLS.citypop,      src: 'atlas-citypop',       loading: '도시 인구 자료를 불러오는 중…' },
 };
 
 const pending = {};
@@ -46,8 +50,13 @@ function addSource(key) {
   const map = store.map;
   const def = DEFS[key];
   if (!map || !store.datasets[key]) return;
-  if (!map.getSource(def.src)) {
-    map.addSource(def.src, { type: 'geojson', data: store.datasets[key] });
+  try {
+    if (!map.getSource(def.src)) {
+      map.addSource(def.src, { type: 'geojson', data: store.datasets[key] });
+    }
+  } catch {
+    // setStyle 직후 'Style is not done loading' — 데이터는 캐시됐으므로
+    // style:ready 이후 reattachDatasetSources()가 다시 등록한다
   }
 }
 

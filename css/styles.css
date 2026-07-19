@@ -439,6 +439,74 @@ button.chip:hover { color: var(--ink); border-color: rgba(57, 135, 229, 0.6); }
 .load-label { color: var(--ink-2); font-size: 13px; }
 .load-tip { color: var(--muted); font-size: 12.5px; margin-top: 10px; }
 
+/* ---- 국내(시·도) 뷰 ---- */
+#korea-card {
+  position: fixed; top: 64px; right: 12px; bottom: 46px; z-index: 15;
+  width: min(330px, calc(100vw - 24px)); overflow-y: auto;
+  background: var(--panel); border: 1px solid var(--border);
+  border-radius: var(--radius); backdrop-filter: blur(18px) saturate(1.15);
+  box-shadow: var(--shadow); padding: 16px;
+  animation: slide-in 0.25s ease;
+  scrollbar-width: thin; scrollbar-color: #3a4658 transparent;
+}
+#korea-card h2 { margin: 0 0 10px; font-size: 19px; }
+#korea-card h3 { font-size: 15px; margin: 12px 0 6px; }
+body.korea-active #country-panel { display: none !important; }
+.kr-metrics { margin-bottom: 4px; }
+.kr-metrics .chip { cursor: pointer; }
+.chip-on { background: rgba(57, 135, 229, 0.35) !important; border-color: var(--accent) !important; color: var(--ink) !important; font-weight: 700; }
+.kr-legend {
+  background: var(--panel-soft); border: 1px solid var(--border);
+  border-radius: 10px; padding: 9px 11px; margin: 10px 0; font-size: 12.5px;
+}
+.kr-legend .legend-title small { color: var(--muted); font-weight: 400; }
+.kr-rank {
+  display: grid; grid-template-columns: 18px 96px 1fr auto;
+  gap: 7px; align-items: center; font-size: 12px; padding: 3.5px 0;
+}
+.kr-rank .rank-bar { height: 11px; }
+.kr-rank .rank-v { font-size: 11.5px; }
+
+/* ---- 태양계 뷰 ---- */
+#solar-view {
+  position: fixed; inset: 0; z-index: 18;
+  background:
+    radial-gradient(1100px 800px at 62% 38%, rgba(30, 48, 90, 0.35), transparent 65%),
+    radial-gradient(900px 700px at 25% 75%, rgba(52, 38, 100, 0.25), transparent 60%),
+    #04060c;
+  opacity: 0; transition: opacity 0.35s;
+}
+#solar-view.on { opacity: 1; }
+#solar-canvas { position: absolute; inset: 0; }
+.solar-topbar {
+  position: absolute; top: 64px; left: 50%; transform: translateX(-50%);
+  display: flex; gap: 14px; align-items: center; flex-wrap: wrap; justify-content: center;
+  background: var(--panel); border: 1px solid var(--border);
+  border-radius: 14px; padding: 10px 16px;
+  backdrop-filter: blur(14px); box-shadow: var(--shadow);
+  max-width: calc(100vw - 24px);
+}
+.solar-title { text-align: center; }
+.solar-title h2 { margin: 0; font-size: 16px; }
+#solar-date { color: var(--accent-2); font-size: 12.5px; font-variant-numeric: tabular-nums; }
+#solar-speeds { display: flex; gap: 4px; flex-wrap: wrap; }
+#solar-speeds .chip { cursor: pointer; }
+#solar-card {
+  position: absolute; top: 150px; right: 16px; width: min(300px, calc(100vw - 32px));
+  background: var(--panel); border: 1px solid var(--border);
+  border-radius: var(--radius); backdrop-filter: blur(16px);
+  box-shadow: var(--shadow); padding: 16px;
+  animation: slide-in 0.25s ease;
+}
+#solar-card h2 { margin: 0 0 8px; font-size: 20px; }
+.solar-note {
+  position: absolute; bottom: 12px; left: 50%; transform: translateX(-50%);
+  color: var(--muted); font-size: 11.5px; text-align: center; width: 90vw;
+}
+body.solar-active #dock, body.solar-active #dock-toggle, body.solar-active #country-panel,
+body.solar-active #korea-card, body.solar-active #statusbar, body.solar-active .search-wrap,
+body.solar-active #hover-tip, body.solar-active .bottom-card { display: none !important; }
+
 /* ---- 반응형 ---- */
 @media (max-width: 900px) {
   #dock { transform: translateX(-110%); transition: transform 0.25s; top: 110px; }
@@ -449,7 +517,9 @@ button.chip:hover { color: var(--ink); border-color: rgba(57, 135, 229, 0.6); }
   #topnav { margin-left: auto; }
   #topnav button { padding: 6px 10px; font-size: 12.5px; }
   .brand-text small { display: none; }
-  #country-panel { top: auto; bottom: 0; right: 0; left: 0; width: 100%; max-height: 55vh; border-radius: 18px 18px 0 0; }
+  #country-panel, #korea-card { top: auto; bottom: 0; right: 0; left: 0; width: 100%; max-height: 55vh; border-radius: 18px 18px 0 0; }
+  .solar-topbar { top: 108px; }
+  #solar-card { top: auto; bottom: 40px; right: 8px; }
   .stat-tiles { grid-template-columns: repeat(2, 1fr); }
   .rank-row { grid-template-columns: 22px 24px 84px 1fr auto; gap: 6px; font-size: 12px; }
   .cmp-slots { grid-template-columns: 1fr; }

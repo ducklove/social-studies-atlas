@@ -1,4 +1,17 @@
 {
+ "korea": {
+  "label": "대한민국 시·도",
+  "cite": "경계: 통계청(2018) · 인구: 행안부 주민등록(2024.12 근사) · GRDP: 통계청(2022 잠정)",
+  "note": "강원(2023)·전북(2024)은 특별자치도 출범 후 명칭으로 표기"
+ },
+ "admin1": {
+  "label": "행정구역(주·도) 경계",
+  "cite": "Natural Earth 1:10m admin-1 (v5.1.1, 2022)"
+ },
+ "citypop": {
+  "label": "도시 인구(점묘)",
+  "cite": "Natural Earth 1:10m populated places (2022) · 도시권 최대 추정 인구(POP_MAX)"
+ },
  "roads": {
   "label": "고속도로·주요 도로",
   "cite": "Natural Earth 1:10m 도로망 (v5.1.1, 2022)",

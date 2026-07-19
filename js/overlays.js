@@ -334,6 +334,58 @@ const defs = {
     remove(map) { rm(map, 'ov-air', 'ov-air-glow', 'ov-air-label'); },
   },
 
+  // ---- 지역 세분화 ----
+  admin1: {
+    async prepare() { await ensureDataset('admin1lines'); await ensureDataset('admin1labels'); },
+    add(map) {
+      if (map.getSource('atlas-admin1-lines')) {
+        addBelowSymbols(map, {
+          id: 'ov-admin1', type: 'line', source: 'atlas-admin1-lines', minzoom: 2.2,
+          paint: {
+            'line-color': isDark() ? 'rgba(255,255,255,0.38)' : 'rgba(95,110,135,0.5)',
+            'line-width': ['interpolate', ['linear'], ['zoom'], 3, 0.4, 8, 1.1],
+            'line-dasharray': [2, 2],
+          },
+        });
+      }
+      if (map.getSource('atlas-admin1-labels')) {
+        addTop(map, {
+          id: 'ov-admin1-label', type: 'symbol', source: 'atlas-admin1-labels', minzoom: 4,
+          layout: {
+            'text-field': ['get', 'n'],
+            'text-font': ['Noto Sans Regular'],
+            'text-size': ['interpolate', ['linear'], ['zoom'], 4, 9.5, 8, 13],
+            'text-letter-spacing': 0.04,
+            'symbol-sort-key': ['get', 'r'],
+            'text-padding': 4,
+          },
+          paint: isDark()
+            ? { 'text-color': 'rgba(210,220,238,0.85)', 'text-halo-color': 'rgba(0,0,0,0.55)', 'text-halo-width': 1.1 }
+            : { 'text-color': 'rgba(80,95,120,0.95)', 'text-halo-color': 'rgba(255,255,255,0.8)', 'text-halo-width': 1.1 },
+        });
+      }
+    },
+    remove(map) { rm(map, 'ov-admin1', 'ov-admin1-label'); },
+  },
+
+  citypop: {
+    prepare() { return ensureDataset('citypop'); },
+    add(map) {
+      if (!map.getSource('atlas-citypop')) return;
+      addTop(map, {
+        id: 'ov-citypop', type: 'circle', source: 'atlas-citypop',
+        paint: {
+          // 원 넓이가 인구에 비례하도록 반지름 = sqrt(인구) 스케일
+          'circle-radius': ['interpolate', ['linear'], ['sqrt', ['get', 'p']],
+            100, 1.2, 700, 2.8, 1400, 5, 3200, 9, 5600, 15],
+          'circle-color': 'rgba(232,123,164,0.5)',
+          'circle-stroke-color': '#e87ba4', 'circle-stroke-width': 0.8,
+        },
+      });
+    },
+    remove(map) { rm(map, 'ov-citypop'); },
+  },
+
   powerplants: {
     prepare() { return ensureDataset('powerplants'); },
     add(map) {
@@ -363,6 +415,8 @@ export async function setOverlay(key, enabled, { manual = true } = {}) {
   store.overlays[key] = enabled;
   try {
     if (enabled && defs[key].prepare) await defs[key].prepare();
+    // prepare(다운로드) 대기 중 사용자가 다시 토글했다면 이 호출은 무효
+    if (store.overlays[key] !== enabled) return;
     if (enabled) defs[key].add(map); else defs[key].remove(map);
   } catch (e) {
     console.error(`overlay ${key}`, e);
@@ -385,6 +439,7 @@ export function reapplyOverlays(map) {
 
 // 배경지도에 따라 auto 오버레이(지명·도시)의 기본값 결정
 export function applyAutoOverlayDefaults() {
+  if (store.quizActive) return; // 퀴즈 중 배경 전환으로 나라 이름이 되켜지면 정답 노출
   const needs = !!BASEMAPS[store.basemap]?.needsLabels;
   for (const { key, def } of OVERLAYS) {
     if (def === 'auto' && !store.overlayManual[key]) {
@@ -433,7 +488,17 @@ export function wireQuakePopups(map, maplibregl) {
         <span>연 여객 약 ${p.p}백만 명</span><br><small>ACI World, 2023 잠정</small></div>`)
       .addTo(map);
   });
-  for (const lyr of ['ov-pp', 'ov-air']) {
+  // 도시 인구 팝업
+  map.on('click', 'ov-citypop', (e) => {
+    const f = e.features?.[0]; if (!f) return;
+    const p = f.properties;
+    new maplibregl.Popup({ closeButton: true, maxWidth: '220px' })
+      .setLngLat(e.lngLat)
+      .setHTML(`<div class="quake-pop"><b>${escHtml(p.n)}</b>${p.cap ? ' ★수도' : ''}<br>
+        <span>도시권 인구 약 ${Number(p.p).toLocaleString('ko-KR')}명</span><br><small>Natural Earth 추정(POP_MAX)</small></div>`)
+      .addTo(map);
+  });
+  for (const lyr of ['ov-pp', 'ov-air', 'ov-citypop']) {
     map.on('mouseenter', lyr, () => { map.getCanvas().style.cursor = 'pointer'; });
     map.on('mouseleave', lyr, () => { map.getCanvas().style.cursor = ''; });
   }

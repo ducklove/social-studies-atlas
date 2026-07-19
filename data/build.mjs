@@ -268,8 +268,142 @@ function buildReligion() {
 }
 
 // ============================================================
+// 6) 대한민국 시·도 — 경계(통계청 2018) + 통계 결합
+// ============================================================
+// 인구: 행정안전부 주민등록인구 2024년 12월 기준(만 단위 근사)
+// 면적: 지적통계(2018 경계 기준 근사) / GRDP: 통계청 2022년 잠정(조원)
+const KOREA_STATS = {
+  '서울특별시':     { dn: '서울특별시', pop: 9330000, area: 605, grdp: 486, capital: '서울 중구(시청)' },
+  '부산광역시':     { dn: '부산광역시', pop: 3260000, area: 770, grdp: 104, capital: '연제구(시청)' },
+  '대구광역시':     { dn: '대구광역시', pop: 2360000, area: 884, grdp: 63, capital: '중구(시청)' },
+  '인천광역시':     { dn: '인천광역시', pop: 3020000, area: 1067, grdp: 104, capital: '남동구(시청)' },
+  '광주광역시':     { dn: '광주광역시', pop: 1410000, area: 501, grdp: 45, capital: '서구(시청)' },
+  '대전광역시':     { dn: '대전광역시', pop: 1440000, area: 540, grdp: 48, capital: '서구(시청)' },
+  '울산광역시':     { dn: '울산광역시', pop: 1100000, area: 1062, grdp: 84, capital: '남구(시청)' },
+  '세종특별자치시': { dn: '세종특별자치시', pop: 390000, area: 465, grdp: 14, capital: '보람동(시청)' },
+  '경기도':         { dn: '경기도', pop: 13690000, area: 10195, grdp: 547, capital: '수원시(도청)' },
+  '강원도':         { dn: '강원특별자치도', pop: 1510000, area: 16830, grdp: 51, capital: '춘천시(도청)' },
+  '충청북도':       { dn: '충청북도', pop: 1590000, area: 7407, grdp: 75, capital: '청주시(도청)' },
+  '충청남도':       { dn: '충청남도', pop: 2130000, area: 8246, grdp: 128, capital: '홍성군(도청)' },
+  '전라북도':       { dn: '전북특별자치도', pop: 1740000, area: 8070, grdp: 57, capital: '전주시(도청)' },
+  '전라남도':       { dn: '전라남도', pop: 1780000, area: 12348, grdp: 87, capital: '무안군(도청)' },
+  '경상북도':       { dn: '경상북도', pop: 2540000, area: 19034, grdp: 114, capital: '안동시(도청)' },
+  '경상남도':       { dn: '경상남도', pop: 3220000, area: 10541, grdp: 112, capital: '창원시(도청)' },
+  '제주특별자치도': { dn: '제주특별자치도', pop: 670000, area: 1850, grdp: 21, capital: '제주시(도청)' },
+};
+
+function simpPolyCoords(coords, dec) { // Polygon/MultiPolygon 좌표 반올림+중복 제거
+  const m = 10 ** dec;
+  const r = (p) => [Math.round(p[0] * m) / m, Math.round(p[1] * m) / m];
+  if (typeof coords[0][0] === 'number') return coords.map(r);
+  if (typeof coords[0][0][0] === 'number') {
+    return coords.map((ring) => {
+      const out = []; let prev = null;
+      for (const p of ring) {
+        const q = r(p);
+        if (!prev || q[0] !== prev[0] || q[1] !== prev[1]) { out.push(q); prev = q; }
+      }
+      if (out.length && (out[0][0] !== out[out.length - 1][0] || out[0][1] !== out[out.length - 1][1])) out.push(out[0]);
+      return out;
+    }).filter((ring) => ring.length >= 4);
+  }
+  return coords.map((c) => simpPolyCoords(c, dec)).filter((c) => c.length);
+}
+
+// 가장 큰 링의 꼭짓점 평균 → 라벨 좌표
+function labelPointOf(geom) {
+  let best = null, bestN = 0;
+  const rings = geom.type === 'Polygon' ? [geom.coordinates[0]] : geom.coordinates.map((p) => p[0]);
+  for (const ring of rings) if (ring.length > bestN) { bestN = ring.length; best = ring; }
+  if (!best) return null;
+  let sx = 0, sy = 0;
+  for (const p of best) { sx += p[0]; sy += p[1]; }
+  return [round(sx / best.length, 3), round(sy / best.length, 3)];
+}
+
+function buildKorea() {
+  console.log('대한민국 시·도…');
+  const sido = JSON.parse(fs.readFileSync(`${RAW}/korea-sido.geojson`, 'utf8'));
+  const feats = sido.features.map((f, i) => {
+    const st = KOREA_STATS[f.properties.name] || {};
+    const geom = { type: f.geometry.type, coordinates: simpPolyCoords(f.geometry.coordinates, 3) };
+    return {
+      type: 'Feature', id: i,
+      properties: {
+        name: f.properties.name, dn: st.dn || f.properties.name, code: f.properties.code,
+        pop: st.pop ?? null, area: st.area ?? null,
+        density: st.pop && st.area ? Math.round(st.pop / st.area) : null,
+        grdp: st.grdp ?? null,
+        grdpPc: st.pop && st.grdp ? Math.round((st.grdp * 1e12) / st.pop / 1e4) : null, // 만원/인
+        capital: st.capital || null,
+        lp: labelPointOf(f.geometry),
+      },
+      geometry: geom,
+    };
+  });
+  const missing = feats.filter((f) => f.properties.pop == null).map((f) => f.properties.name);
+  if (missing.length) console.warn('  ! 통계 미결합:', missing.join(', '));
+  writeJson('korea-sido.geojson', { type: 'FeatureCollection', features: feats });
+  sources.korea = {
+    label: '대한민국 시·도',
+    cite: '경계: 통계청(2018) · 인구: 행안부 주민등록(2024.12 근사) · GRDP: 통계청(2022 잠정)',
+    note: '강원(2023)·전북(2024)은 특별자치도 출범 후 명칭으로 표기',
+  };
+}
+
+// ============================================================
+// 7) 세계 행정구역(admin-1) 경계·라벨 + 도시 인구 점묘
+// ============================================================
+function buildAdmin1() {
+  console.log('세계 행정구역(주·도) 경계·라벨…');
+  const lines = JSON.parse(fs.readFileSync(`${RAW}/admin1-lines.geojson`, 'utf8'));
+  const lineFeats = lines.features
+    .map((f) => ({ type: 'Feature', properties: {}, geometry: simpGeom(f.geometry, 2) }))
+    .filter((f) => f.geometry);
+  writeJson('admin1-lines.geojson', { type: 'FeatureCollection', features: lineFeats });
+
+  const polys = JSON.parse(fs.readFileSync(`${RAW}/admin1.geojson`, 'utf8'));
+  const labelFeats = polys.features
+    .filter((f) => f.properties.longitude != null && f.properties.latitude != null)
+    .map((f) => ({
+      type: 'Feature',
+      properties: {
+        n: f.properties.name_ko || f.properties.name || '',
+        a3: f.properties.adm0_a3, r: f.properties.scalerank ?? 9,
+      },
+      geometry: { type: 'Point', coordinates: [round(f.properties.longitude, 3), round(f.properties.latitude, 3)] },
+    }))
+    .filter((f) => f.properties.n);
+  writeJson('admin1-labels.geojson', { type: 'FeatureCollection', features: labelFeats });
+  console.log(`     경계선 ${lineFeats.length}개 · 라벨 ${labelFeats.length}개`);
+  sources.admin1 = { label: '행정구역(주·도) 경계', cite: 'Natural Earth 1:10m admin-1 (v5.1.1, 2022)' };
+}
+
+function buildCityPop() {
+  console.log('도시 인구 점묘…');
+  const pl = JSON.parse(fs.readFileSync(`${RAW}/places10m.geojson`, 'utf8'));
+  const feats = pl.features
+    .filter((f) => (f.properties.POP_MAX || 0) >= 10000)
+    .map((f) => ({
+      type: 'Feature',
+      properties: {
+        n: f.properties.NAME_KO || f.properties.NAME || '',
+        p: f.properties.POP_MAX,
+        cap: String(f.properties.FEATURECLA || '').startsWith('Admin-0 capital') ? 1 : 0,
+      },
+      geometry: { type: 'Point', coordinates: [round(f.geometry.coordinates[0], 3), round(f.geometry.coordinates[1], 3)] },
+    }));
+  writeJson('citypop.geojson', { type: 'FeatureCollection', features: feats });
+  console.log(`     도시 ${feats.length}개 (인구 1만 이상)`);
+  sources.citypop = { label: '도시 인구(점묘)', cite: 'Natural Earth 1:10m populated places (2022) · 도시권 최대 추정 인구(POP_MAX)' };
+}
+
+// ============================================================
 // 실행
 // ============================================================
+buildKorea();
+buildAdmin1();
+buildCityPop();
 buildTransport();
 buildKoppen();
 buildPowerPlants();

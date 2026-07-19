@@ -14,6 +14,8 @@ import { initStats, openStats, closeStats, isStatsOpen } from './stats.js';
 import { initCompare, openCompare, closeCompare, isCompareOpen } from './compare.js';
 import { initQuiz, showStartScreen as openQuiz, stop as stopQuiz, isQuizOpen } from './quiz.js';
 import { initTour, startTour, stopTour, isTourOpen } from './tour.js';
+import { initKorea, enterKorea, exitKorea, isKoreaOpen } from './korea.js';
+import { initSolar, enterSolar, exitSolar, isSolarOpen } from './solar.js';
 
 // ---- 별 배경 --------------------------------------------------
 function initStars() {
@@ -125,6 +127,16 @@ function renderOverlayLegend() {
     if (O.railways) rows.push(`<div class="legend-row"><span class="line-sw dash"></span><span>철도</span></div>`);
     parts.push(`<div class="legend-title">교통망</div>${rows.join('')}<div class="legend-src">Natural Earth 1:10m (2022)</div>`);
   }
+  if (O.citypop) {
+    parts.push(`<div class="legend-title">도시 인구</div>
+      <div class="legend-row"><span class="dot" style="background:rgba(232,123,164,0.6)"></span><span>도시권 인구 (● 넓이 비례)</span></div>
+      <div class="legend-src">${S.citypop?.cite || 'Natural Earth 1:10m (2022)'}</div>`);
+  }
+  if (O.admin1) {
+    parts.push(`<div class="legend-title">행정구역(주·도)</div>
+      <div class="legend-row"><span class="line-sw" style="border-top-style:dashed;border-top-color:#8ea0bd"></span><span>주·도 경계 (확대 시 이름 표시)</span></div>
+      <div class="legend-src">${S.admin1?.cite || 'Natural Earth 1:10m (2022)'}</div>`);
+  }
   box.innerHTML = parts.join('<div class="legend-div"></div>');
   box.hidden = parts.length === 0;
 }
@@ -148,25 +160,42 @@ function wireUi() {
     if (bm) { setBasemap(bm.dataset.bm); syncDock(); }
   });
   dock.addEventListener('change', (e) => {
-    if (e.target.name === 'theme') setTheme(e.target.value);
+    if (e.target.name === 'theme') {
+      if (isKoreaOpen()) { // 국내 뷰 중 세계 주제도는 시·도 채색을 덮으므로 차단
+        toast('국내 뷰에서는 세계 주제도를 쓸 수 없어요. 먼저 세계 지도로 돌아가 주세요.');
+        syncDock();
+      } else setTheme(e.target.value);
+    }
     const ov = e.target.closest('[data-ov]');
     if (ov) setOverlay(ov.dataset.ov, ov.checked);
   });
   on('overlays:changed', syncDock);
   on('overlays:changed', renderOverlayLegend);
   on('basemap:changed', syncDock);
+  on('theme:changed', syncDock);
+  on('korea:changed', syncDock);
 
   // 상단 내비게이션
   document.getElementById('topnav').addEventListener('click', (e) => {
     const b = e.target.closest('[data-nav]');
     if (!b) return;
     const nav = b.dataset.nav;
+    const wasSolar = isSolarOpen(); // closeAllPanels가 태양계를 닫기 전에 기억(토글용)
     closeAllPanels();
+    // 지도 전체를 쓰는 모드(퀴즈·투어·태양계)는 국내 뷰를 먼저 종료
+    if (['quiz', 'tour', 'solar'].includes(nav) && isKoreaOpen()) exitKorea();
     if (nav === 'stats') openStats();
     else if (nav === 'compare') openCompare();
     else if (nav === 'quiz') openQuiz();
     else if (nav === 'tour') startTour();
+    else if (nav === 'korea') { if (isKoreaOpen()) exitKorea(); else enterKorea(); }
+    else if (nav === 'solar') { if (!wasSolar) enterSolar(); }
     else if (nav === 'help') document.getElementById('help-modal').hidden = false;
+  });
+  on('solar:enter', () => {
+    closeAllPanels(); // 휠 축소 진입 경로에서도 퀴즈 카드 등 정리
+    if (isKoreaOpen()) exitKorea();
+    enterSolar();
   });
 
   // 도움말/출처 모달 닫기
@@ -192,12 +221,15 @@ function wireUi() {
       e.preventDefault();
       document.getElementById('search-input').focus();
     } else if (e.key === 'Escape') {
+      // 위에 떠 있는 모달부터 닫고, 그다음 전체 화면 모드를 닫는다
       if (isStatsOpen()) closeStats();
       else if (isCompareOpen()) closeCompare();
-      else if (isTourOpen()) stopTour();
-      else if (isQuizOpen()) stopQuiz();
       else if (!document.getElementById('help-modal').hidden) document.getElementById('help-modal').hidden = true;
       else if (!document.getElementById('credits-modal').hidden) document.getElementById('credits-modal').hidden = true;
+      else if (isTourOpen()) stopTour();
+      else if (isQuizOpen()) stopQuiz();
+      else if (isSolarOpen()) exitSolar();
+      else if (isKoreaOpen()) exitKorea();
     }
   });
 }
@@ -207,6 +239,7 @@ function closeAllPanels() {
   if (isCompareOpen()) closeCompare();
   if (isTourOpen()) stopTour();
   if (isQuizOpen()) stopQuiz();
+  if (isSolarOpen()) exitSolar();
 }
 
 // ---- 시작 -----------------------------------------------------
@@ -219,6 +252,7 @@ async function boot() {
   setProgress(8, '지구본 엔진 시동…');
   initMap();
   initPanel(); initSearch(); initStats(); initCompare(); initQuiz(); initTour();
+  initKorea(); initSolar();
 
   let tipIdx = 0;
   const tipEl = document.querySelector('#loading .load-tip');

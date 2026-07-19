@@ -2,7 +2,7 @@
 // 지리 퀴즈 — 나라 찾기 / 국기 보고 찾기
 // ============================================================
 import { URLS, QUIZ, CONTINENT_KO } from './config.js';
-import { store, on } from './store.js';
+import { store, on, emit } from './store.js';
 import { escHtml, toast } from './utils.js';
 import { flashCountry, flyToCountry, setSpin } from './globe.js';
 import { setOverlay } from './overlays.js';
@@ -64,6 +64,8 @@ function samplePool(continent) {
 function start(mode, continent) {
   const order = samplePool(continent);
   if (order.length < QUIZ.rounds) { toast('이 범위에는 출제할 나라가 부족해요.'); return; }
+  // 결과 화면에 머무는 동안 자동 진입한 국내 뷰가 있으면 정리 (클릭 차단 방지)
+  if (store.koreaActive) emit('korea:force-exit');
   // 정답 노출 방지: 라벨·도시 오버레이 잠시 끄기
   const saved = { labels: !!store.overlays.labels, cities: !!store.overlays.cities };
   if (saved.labels) setOverlay('labels', false, { manual: false });

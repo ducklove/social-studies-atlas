@@ -49,20 +49,37 @@ export function initKorea() {
     if (t.dataset.k === 'exit') exitKorea();
     else if (t.dataset.k === 'metric') { metric = t.dataset.metric; applyLayers(); renderCard(); }
   });
-  // 스타일 교체 후 복원
-  on('style:ready', () => { if (store.koreaActive) setTimeout(() => applyLayers(), 100); });
+  // 스타일 교체 후 복원 (100ms 지연 실행 시점에 활성 여부 재확인 — 유령 레이어 방지)
+  on('style:ready', () => {
+    if (store.koreaActive) setTimeout(() => { if (store.koreaActive) applyLayers(); }, 100);
+  });
   // 다른 기능(검색 등)이 해외로 이동할 때 국내 뷰를 조용히 종료
   on('korea:force-exit', () => exitKorea({ fly: false }));
+  // 확대/축소에 따른 자동 전환 (카메라는 그대로 두고 모드만 전환)
+  on('korea:auto-enter', () => enterKorea({ fly: false }));
+  on('korea:auto-exit', () => exitKorea({ fly: false }));
 }
 
 let entering = false;
-export async function enterKorea() {
+let failedAt = 0;   // 데이터 로드 실패 백오프 (자동 재시도·토스트 반복 방지)
+let prevTheme = 'none'; // 진입 전 세계 주제도 (이탈 시 복원)
+
+export async function enterKorea({ fly = true } = {}) {
   if (store.koreaActive || entering) return;
+  if (Date.now() - failedAt < 30_000) return; // 직전 실패 후 30초간 재시도 억제
   entering = true;
-  try { await ensureDataset('korea'); } catch { entering = false; return; }
+  try { await ensureDataset('korea'); } catch { failedAt = Date.now(); entering = false; return; }
   entering = false;
   // 로드 대기 중 다른 모드가 시작됐으면 진입 취소 (동시 활성 방지)
   if (store.koreaActive || store.solarActive || store.quizActive || store.tourActive) return;
+  // 자동 진입(fly:false)은 로드 대기 중 사용자가 이미 줌아웃했을 수 있음 → 카메라 재검증
+  if (!fly) {
+    const z = store.map.getZoom();
+    const c = store.map.getCenter();
+    const lng = ((c.lng + 540) % 360) - 180;
+    if (z < 5.4 || lng < 123 || lng > 133 || c.lat < 32 || c.lat > 40.5) return;
+  }
+  prevTheme = store.theme;
   store.koreaActive = true;
   document.body.classList.add('korea-active');
   setSpin(false, { silent: true });
@@ -73,7 +90,7 @@ export async function enterKorea() {
   wireMapEvents();
   renderCard();
   card.hidden = false;
-  store.map.flyTo({ center: [127.85, 36.1], zoom: 6.1, pitch: 0, bearing: 0, speed: 0.9, essential: true });
+  if (fly) store.map.flyTo({ center: [127.85, 36.1], zoom: 6.1, pitch: 0, bearing: 0, speed: 0.9, essential: true });
   emit('korea:changed', true);
 }
 
@@ -85,6 +102,7 @@ export function exitKorea({ fly = true } = {}) {
   removeLayers();
   card.hidden = true;
   selectCountry(null); // 국내 뷰 중 세계 레이어에 쌓인 선택 상태 정리
+  if (prevTheme !== 'none') setTheme(prevTheme); // 진입 전에 보던 세계 주제도 복원
   if (fly) store.map.flyTo({ center: [127.5, 25], zoom: 1.7, speed: 1.0, essential: true });
   emit('korea:changed', false);
 }

@@ -189,13 +189,13 @@ function wireUi() {
     else if (nav === 'quiz') openQuiz();
     else if (nav === 'tour') startTour();
     else if (nav === 'korea') { if (isKoreaOpen()) exitKorea(); else enterKorea(); }
-    else if (nav === 'solar') { if (!wasSolar) enterSolar(); }
+    else if (nav === 'solar') { if (!wasSolar) enterSolar({ center: 'sun' }); }
     else if (nav === 'help') document.getElementById('help-modal').hidden = false;
   });
   on('solar:enter', () => {
     closeAllPanels(); // 휠 축소 진입 경로에서도 퀴즈 카드 등 정리
-    if (isKoreaOpen()) exitKorea();
-    enterSolar();
+    if (isKoreaOpen()) exitKorea({ fly: false });
+    enterSolar({ center: 'earth' }); // 지구본에서 축소해 나왔으므로 지구 중심으로 이어짐
   });
 
   // 도움말/출처 모달 닫기

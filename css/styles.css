@@ -477,6 +477,7 @@ body.korea-active #country-panel { display: none !important; }
   opacity: 0; transition: opacity 0.35s;
 }
 #solar-view.on { opacity: 1; }
+#solar-view:not(.on) { pointer-events: none; } /* 이탈 페이드 중 지도 입력을 가로채지 않음 */
 #solar-canvas { position: absolute; inset: 0; }
 .solar-topbar {
   position: absolute; top: 64px; left: 50%; transform: translateX(-50%);
@@ -489,8 +490,22 @@ body.korea-active #country-panel { display: none !important; }
 .solar-title { text-align: center; }
 .solar-title h2 { margin: 0; font-size: 16px; }
 #solar-date { color: var(--accent-2); font-size: 12.5px; font-variant-numeric: tabular-nums; }
-#solar-speeds { display: flex; gap: 4px; flex-wrap: wrap; }
-#solar-speeds .chip { cursor: pointer; }
+.solar-ctrl { display: flex; flex-direction: column; gap: 6px; align-items: center; }
+#solar-modes, #solar-speeds { display: flex; gap: 4px; flex-wrap: wrap; justify-content: center; }
+#solar-modes .chip, #solar-speeds .chip { cursor: pointer; }
+.solar-sep { width: 1px; align-self: stretch; background: var(--border); margin: 0 4px; }
+#solar-canvas { cursor: grab; }
+.planet-dot {
+  display: inline-block; width: 14px; height: 14px; border-radius: 50%;
+  margin-right: 7px; vertical-align: -1px; box-shadow: 0 0 8px rgba(255,255,255,0.25);
+}
+#solar-card h2 small { color: var(--muted); font-size: 12px; font-weight: 400; margin-left: 4px; }
+.solar-fun {
+  font-size: 12.5px; line-height: 1.6; color: #ffe6a8;
+  background: rgba(255, 209, 102, 0.08); border: 1px solid rgba(255, 209, 102, 0.2);
+  border-radius: 10px; padding: 8px 10px; margin: 10px 0 0;
+}
+#solar-card { max-height: calc(100vh - 170px); overflow-y: auto; scrollbar-width: thin; }
 #solar-card {
   position: absolute; top: 150px; right: 16px; width: min(300px, calc(100vw - 32px));
   background: var(--panel); border: 1px solid var(--border);

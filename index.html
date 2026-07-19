@@ -82,10 +82,23 @@
         <h2>태양계 시뮬레이션</h2>
         <span id="solar-date"></span>
       </div>
-      <div id="solar-speeds"></div>
+      <div class="solar-ctrl">
+        <div id="solar-modes">
+          <button class="chip chip-on" data-center="sun">☀️ 태양 중심</button>
+          <button class="chip" data-center="earth">🌍 지구 중심</button>
+          <span class="solar-sep"></span>
+          <button class="chip" data-zoomto="inner">🔍 내행성</button>
+          <button class="chip" data-zoomto="all">🔭 전체</button>
+          <button class="chip" data-resetview>↻ 시점</button>
+        </div>
+        <div id="solar-speeds"></div>
+      </div>
     </div>
     <div id="solar-card" hidden></div>
-    <div class="solar-note">궤도 간격은 로그 배율로 압축 · 행성 크기는 실제 비율이 아님 · 위치는 J2000 평균 궤도 근사</div>
+    <div class="solar-note">
+      <span id="solar-hint">드래그: 시점 회전 · 휠: 확대/축소 · 행성 클릭: 정보</span><br>
+      궤도 모양·거리 = 실제 비율(케플러 궤도, J2000) · 행성·위성 크기와 위성 궤도는 보기 쉽게 과장
+    </div>
   </div>
 
   <!-- 하단 카드: 퀴즈 / 투어 -->
@@ -105,8 +118,8 @@
         <li>🗺️ 왼쪽 패널에서 <b>배경지도·주제도·오버레이</b>를 자유롭게 조합하세요</li>
         <li>⛰️ 오른쪽 아래 산 버튼으로 <b>3D 지형</b>을 켜고 히말라야를 확대해 보세요</li>
         <li>🌗 <b>낮과 밤</b> 오버레이는 실제 시각 기준으로 1분마다 갱신돼요</li>
-        <li>🇰🇷 <b>국내</b> 버튼: 시·도 단위 인구·GRDP 주제도 (시·도 클릭 시 상세)</li>
-        <li>🪐 끝까지 <b>축소한 뒤 휠을 더 밀면</b> 태양계로 나가요 (행성 클릭 → 정보)</li>
+        <li>🇰🇷 한반도를 <b>확대하면 국내(시·도) 뷰</b>가 자동으로 열려요 (상단 버튼으로도 가능)</li>
+        <li>🪐 끝까지 <b>축소하면 태양계</b>로 — 드래그로 시점 회전, ☀️태양/🌍지구 중심 전환, 지구 중심에서 다시 확대하면 지구본으로 복귀</li>
         <li>⌨️ <b>/</b> 검색창 · <b>Esc</b> 창 닫기</li>
       </ul>
       <h3>추천 탐구 활동</h3>

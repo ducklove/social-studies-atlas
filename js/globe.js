@@ -85,16 +85,32 @@ export function initMap() {
   }
   map.on('moveend', () => { if (spinning) spinStep(); });
 
-  // 최소 줌에서 휠을 더 밀어 축소하면 → 태양계 뷰 진입
+  // 최소 줌에서 휠을 더 밀어 축소하면 → 태양계 뷰(지구 중심) 진입
   let zoomOutAccum = 0, zoomOutTimer = null;
   map.getCanvas().addEventListener('wheel', (e) => {
-    if (store.solarActive || store.quizActive || store.tourActive || store.koreaActive) return;
+    if (store.solarActive || store.quizActive || store.tourActive) return;
     if (e.deltaY <= 0 || map.getZoom() > map.getMinZoom() + 0.05) { zoomOutAccum = 0; return; }
     zoomOutAccum += e.deltaY;
     clearTimeout(zoomOutTimer);
     zoomOutTimer = setTimeout(() => { zoomOutAccum = 0; }, 900);
     if (zoomOutAccum > 260) { zoomOutAccum = 0; emit('solar:enter'); }
   }, { passive: true });
+
+  // 확대/축소에 따라 국내 뷰 자동 전환 (한국 ↔ 지구본 연속 탐색)
+  map.on('moveend', () => {
+    if (store.quizActive || store.tourActive || store.solarActive) return;
+    // 퀴즈 시작·결과 화면(quizActive=false지만 카드 표시 중)에서도 자동 전환 금지
+    if (!document.getElementById('quiz-card')?.hidden) return;
+    const z = map.getZoom();
+    const c = map.getCenter();
+    const lng = ((c.lng + 540) % 360) - 180;
+    // 본토·제주 상자 + 울릉도·독도 상자 (후쿠오카 등 규슈는 제외)
+    const inKorea = (lng > 124.5 && lng < 130.0 && c.lat > 33.0 && c.lat < 39.7)
+      || (lng > 129.5 && lng < 132.5 && c.lat > 35.5 && c.lat < 39.0);
+    const nearKorea = lng > 120 && lng < 136 && c.lat > 29 && c.lat < 43;
+    if (!store.koreaActive && z >= 5.8 && inKorea) emit('korea:auto-enter');
+    else if (store.koreaActive && (z < 4.6 || !nearKorea)) emit('korea:auto-exit');
+  });
 
   wireQuakePopups(map, maplibregl);
   return map;

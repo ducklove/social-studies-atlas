@@ -19,6 +19,10 @@
 }
 
 * { box-sizing: border-box; }
+/* [hidden] 속성이 항상 display 규칙을 이기도록 보장.
+   (.modal{display:flex} 등 작성자 규칙이 UA의 [hidden]{display:none}과
+   명시도가 같아 override 되는 문제 방지) */
+[hidden] { display: none !important; }
 html, body { height: 100%; margin: 0; }
 body {
   font-family: var(--font);

@@ -1,0 +1,136 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <title>살아있는 사회과부도 — 인터랙티브 지구본 아틀라스</title>
+  <meta name="description" content="확대·축소가 자유로운 상세 지구본 위에서 주제도, 통계, 퀴즈, 세계 명소 투어를 즐기는 인터랙티브 사회과부도">
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🌏</text></svg>">
+  <meta name="theme-color" content="#05070d">
+
+  <link rel="preconnect" href="https://tiles.openfreemap.org" crossorigin>
+  <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
+  <link rel="preconnect" href="https://server.arcgisonline.com" crossorigin>
+  <link rel="preconnect" href="https://flagcdn.com" crossorigin>
+
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/maplibre-gl@5/dist/maplibre-gl.css">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
+  <link rel="stylesheet" href="css/styles.css">
+</head>
+<body>
+  <canvas id="stars" aria-hidden="true"></canvas>
+  <div id="map" role="application" aria-label="인터랙티브 지구본"></div>
+  <div id="hover-tip" hidden></div>
+
+  <!-- 상단 바 -->
+  <header id="topbar">
+    <div class="brand">
+      <span class="brand-globe">🌏</span>
+      <div class="brand-text">
+        <strong>살아있는 사회과부도</strong>
+        <small>Interactive Atlas</small>
+      </div>
+    </div>
+    <nav id="topnav">
+      <button data-nav="stats">📊 통계</button>
+      <button data-nav="compare">⚖️ 비교</button>
+      <button data-nav="quiz">🧭 퀴즈</button>
+      <button data-nav="tour">✈️ 세계 투어</button>
+      <button data-nav="help" title="도움말">❔</button>
+    </nav>
+    <div class="search-wrap">
+      <input id="search-input" type="text" placeholder="나라·수도 검색 (/)" autocomplete="off" spellcheck="false">
+      <ul id="search-list" hidden></ul>
+    </div>
+  </header>
+
+  <!-- 왼쪽 독: 지도 설정 -->
+  <button id="dock-toggle" title="지도 설정">🗺️</button>
+  <aside id="dock">
+    <section>
+      <h3>배경지도</h3>
+      <div id="dock-basemaps" class="bm-grid"></div>
+    </section>
+    <section>
+      <h3>주제도</h3>
+      <div id="dock-themes"></div>
+    </section>
+    <section>
+      <h3>표시 항목</h3>
+      <div id="dock-overlays"></div>
+    </section>
+    <section>
+      <div id="legend" hidden></div>
+    </section>
+  </aside>
+
+  <!-- 오른쪽: 국가 정보 패널 -->
+  <aside id="country-panel" hidden></aside>
+
+  <!-- 하단 카드: 퀴즈 / 투어 -->
+  <div id="quiz-card" class="bottom-card" hidden></div>
+  <div id="tour-card" class="bottom-card" hidden></div>
+
+  <!-- 모달 -->
+  <div id="stats-modal" class="modal" hidden></div>
+  <div id="compare-modal" class="modal" hidden></div>
+  <div id="help-modal" class="modal" hidden>
+    <div class="modal-card help-card">
+      <button class="panel-close" data-close title="닫기">✕</button>
+      <h2>❔ 사용 방법</h2>
+      <ul class="help-list">
+        <li>🖱️ <b>드래그</b>: 지구본 돌리기 · <b>휠</b>: 확대/축소 · <b>Ctrl+드래그</b>: 시점 기울이기</li>
+        <li>👆 나라를 <b>클릭</b>하면 국기·인구·언어 등 상세 정보가 열려요</li>
+        <li>🗺️ 왼쪽 패널에서 <b>배경지도·주제도·오버레이</b>를 자유롭게 조합하세요</li>
+        <li>⛰️ 오른쪽 아래 산 버튼으로 <b>3D 지형</b>을 켜고 히말라야를 확대해 보세요</li>
+        <li>🌗 <b>낮과 밤</b> 오버레이는 실제 시각 기준으로 1분마다 갱신돼요</li>
+        <li>⌨️ <b>/</b> 검색창 · <b>Esc</b> 창 닫기</li>
+      </ul>
+      <h3>추천 탐구 활동</h3>
+      <ul class="help-list">
+        <li>주제도 <b>인구밀도</b> + 배경 <b>백지도</b> → 사람이 몰려 사는 곳의 공통점 찾기</li>
+        <li><b>지진 활동</b> + <b>지각판 경계</b> 오버레이 → 불의 고리 확인하기</li>
+        <li><b>위성 영상</b>으로 사막·열대우림·빙하의 색 비교하기</li>
+      </ul>
+    </div>
+  </div>
+  <div id="credits-modal" class="modal" hidden>
+    <div class="modal-card help-card">
+      <button class="panel-close" data-close title="닫기">✕</button>
+      <h2>📚 데이터·지도 출처</h2>
+      <ul class="help-list credits">
+        <li><b>기본 지도 타일</b> — <a href="https://openfreemap.org" target="_blank" rel="noopener">OpenFreeMap</a> · OpenMapTiles · ⓒ OpenStreetMap 기여자 (ODbL)</li>
+        <li><b>위성 영상·지형도</b> — ⓒ Esri, Maxar, Earthstar Geographics 외</li>
+        <li><b>국가 경계·통계</b> — <a href="https://www.naturalearthdata.com" target="_blank" rel="noopener">Natural Earth</a> (퍼블릭 도메인, 인구·GDP는 추정치)</li>
+        <li><b>국가 정보</b> — <a href="https://github.com/mledoze/countries" target="_blank" rel="noopener">world-countries</a> (ODbL)</li>
+        <li><b>국기 이미지</b> — <a href="https://flagcdn.com" target="_blank" rel="noopener">Flagpedia(flagcdn)</a></li>
+        <li><b>지형 고도 데이터</b> — Mapzen·AWS Open Data Terrain Tiles (SRTM, GMTED 등)</li>
+        <li><b>지진 자료</b> — USGS Earthquake Hazards Program (실시간 공개 API)</li>
+        <li><b>지각판 경계</b> — Peter Bird(2003) PB2002 모델</li>
+        <li><b>백과 요약</b> — 한국어 위키백과 (CC BY-SA 4.0)</li>
+      </ul>
+      <p class="help-note">국경과 지명 표기는 데이터 제공처 기준으로, 대한민국 정부의 공식 입장과 다를 수 있습니다. 인구·GDP 등 수치는 교육용 근사값입니다.</p>
+    </div>
+  </div>
+
+  <!-- 좌하단 상태 표시 -->
+  <div id="statusbar">
+    <span id="coords"></span>
+    <a href="#" id="credits-link">데이터 출처</a>
+  </div>
+
+  <div id="toasts"></div>
+
+  <!-- 로딩 화면 -->
+  <div id="loading">
+    <div class="load-globe">🌏</div>
+    <h1>살아있는 사회과부도</h1>
+    <div class="load-bar"><i></i></div>
+    <div class="load-label">준비 중…</div>
+    <div class="load-tip">💡 지구본을 드래그해서 돌려 보세요</div>
+  </div>
+
+  <script src="https://cdn.jsdelivr.net/npm/maplibre-gl@5/dist/maplibre-gl.min.js"></script>
+  <script type="module" src="js/app.js"></script>
+</body>
+</html>

@@ -2,5 +2,11 @@
   "name": "social-studies-atlas",
   "private": true,
   "type": "module",
-  "description": "살아있는 사회과부도 — 인터랙티브 지구본 아틀라스 (빌드 도구 없는 정적 사이트)"
+  "description": "살아있는 사회과부도 — 인터랙티브 지구본 아틀라스 (빌드 도구 없는 정적 사이트)",
+  "scripts": {
+    "test": "node tests/solar-math.test.mjs",
+    "serve": "npx --yes http-server . -p 8137 -c-1",
+    "build:data": "node --max-old-space-size=3072 data/build.mjs",
+    "build:meta": "node data/slim-meta.mjs"
+  }
 }

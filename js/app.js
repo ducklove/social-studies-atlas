@@ -3,7 +3,7 @@
 // ============================================================
 import { BASEMAPS, THEMES, THEME_GROUPS, OVERLAYS, FUEL } from './config.js';
 import { store, on, emit } from './store.js';
-import { toast } from './utils.js';
+import { toast, prefersReducedMotion } from './utils.js';
 import { loadData } from './data.js';
 import { initMap, onDataReady, setBasemap, startIntro, selectCountry, flyToCountry } from './globe.js';
 import { setTheme } from './themes.js';
@@ -33,23 +33,32 @@ function initStars() {
       s: 0.3 + Math.random() * 1.2,
     }));
   }
+  // t=null이면 반짝임 없이 고정 밝기로 1회 렌더 (동작 줄이기용)
+  function paint(t) {
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+    ctx.fillStyle = '#dfe8ff';
+    for (const st of stars) {
+      ctx.globalAlpha = t == null ? 0.62 : 0.35 + 0.55 * (0.5 + 0.5 * Math.sin(st.p + t * 0.0006 * st.s));
+      ctx.beginPath();
+      ctx.arc(st.x, st.y, st.r * devicePixelRatio, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    ctx.globalAlpha = 1;
+  }
+
+  // 동작 줄이기: 정적 별밭 1회만 그리고 애니메이션 루프는 돌리지 않음
+  if (prefersReducedMotion()) {
+    const staticResize = () => { resize(); paint(null); };
+    staticResize();
+    addEventListener('resize', staticResize);
+    return;
+  }
+
   resize();
   addEventListener('resize', resize);
   let last = 0;
   function draw(t) {
-    if (!document.hidden && t - last > 50) { // ~20fps면 충분
-      last = t;
-      ctx.clearRect(0, 0, canvas.width, canvas.height);
-      for (const st of stars) {
-        const a = 0.35 + 0.55 * (0.5 + 0.5 * Math.sin(st.p + t * 0.0006 * st.s));
-        ctx.globalAlpha = a;
-        ctx.fillStyle = '#dfe8ff';
-        ctx.beginPath();
-        ctx.arc(st.x, st.y, st.r * devicePixelRatio, 0, Math.PI * 2);
-        ctx.fill();
-      }
-      ctx.globalAlpha = 1;
-    }
+    if (!document.hidden && t - last > 50) { last = t; paint(t); } // ~20fps면 충분
     requestAnimationFrame(draw);
   }
   requestAnimationFrame(draw);

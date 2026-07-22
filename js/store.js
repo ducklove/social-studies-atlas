@@ -20,6 +20,8 @@ export const store = {
   selectedIso3: null,
   quizActive: false,
   tourActive: false,
+  koreaActive: false,
+  solarActive: false,
 };
 
 const listeners = {};

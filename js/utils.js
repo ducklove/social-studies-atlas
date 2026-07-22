@@ -150,6 +150,11 @@ export function debounce(fn, ms) {
   return (...args) => { clearTimeout(t); t = setTimeout(() => fn(...args), ms); };
 }
 
+// 사용자가 '동작 줄이기'를 켰는지 (자동 회전·별 반짝임 등 상시 애니메이션 억제용)
+export function prefersReducedMotion() {
+  return typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
+}
+
 // 지도 스타일에서 첫 심벌 레이어 id (채색 레이어를 라벨 아래에 끼워 넣을 때 사용)
 export function firstSymbolId(map) {
   for (const l of map.getStyle().layers || []) {

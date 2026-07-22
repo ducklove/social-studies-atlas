@@ -4,6 +4,7 @@ import { __test } from '../js/solar.js';
 
 const { helioPos, PLANETS, EARTH } = __test;
 const AU = (v) => Math.hypot(...v);
+const AU_KM = 1.496e8; // 1 AU = km
 let pass = 0, fail = 0;
 const check = (name, cond, detail) => {
   if (cond) { pass++; console.log(`  ✓ ${name}`); }
@@ -38,12 +39,10 @@ for (const p of PLANETS) {
   const r1 = helioPos(p, t0 + periodDays * 86400000);
   const dist = Math.hypot(r0[0]-r1[0], r0[1]-r1[1], r0[2]-r1[2]);
   const kepler3 = 365.256 * Math.pow(p.el.a, 1.5);
-  check(`${p.name}: 주기 복귀(오차 ${(dist*AU_KM_/1e6).toFixed(2)}백만km) · n주기 ${periodDays.toFixed(0)}일 ≈ 케플러3법칙 ${kepler3.toFixed(0)}일`,
+  check(`${p.name}: 주기 복귀(오차 ${(dist*AU_KM/1e6).toFixed(2)}백만km) · n주기 ${periodDays.toFixed(0)}일 ≈ 케플러3법칙 ${kepler3.toFixed(0)}일`,
     dist < 0.01 && Math.abs(periodDays - kepler3) / kepler3 < 0.01,
     `dist=${dist.toFixed(5)} p=${periodDays.toFixed(1)} vs ${kepler3.toFixed(1)}`);
 }
-function AU_KM_() {} // placeholder 방지
-const AU_KM = 1.496e8;
 
 // 4) 수성 근일점 방향: 최소 거리 시점의 황경 ≈ ϖ(77.46°)
 {

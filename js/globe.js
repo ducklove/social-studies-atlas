@@ -3,7 +3,7 @@
 // ============================================================
 import { BASEMAPS, SKY, PAL, makeStyle } from './config.js';
 import { store, emit } from './store.js';
-import { firstSymbolId, zoomForArea, toast } from './utils.js';
+import { firstSymbolId, zoomForArea, toast, escHtml, prefersReducedMotion } from './utils.js';
 import { ensureCoreSources, reapplyOverlays, applyAutoOverlayDefaults, wireQuakePopups } from './overlays.js';
 import { applyTheme, renderLegend } from './themes.js';
 
@@ -197,7 +197,7 @@ function onHoverMove(e) {
     tip.hidden = false;
     tip.innerHTML = `
       ${rec.iso2 ? `<img src="https://flagcdn.com/w40/${rec.iso2.toLowerCase()}.png" alt="" onerror="this.remove()">` : ''}
-      <b>${rec.nameKo}</b>${rec.capital ? `<span> · ${rec.capital}</span>` : ''}`;
+      <b>${escHtml(rec.nameKo)}</b>${rec.capital ? `<span> · ${escHtml(rec.capital)}</span>` : ''}`;
     positionTip(tip, e.point);
   }
 }
@@ -356,6 +356,8 @@ function makeButtonControl(buttons) {
 }
 
 // 초기 인트로: 데이터 로드 후 서서히 회전 시작
+// (동작 줄이기를 켠 사용자에게는 자동 회전을 시작하지 않음)
 export function startIntro() {
+  if (prefersReducedMotion()) return;
   setSpin(true, { silent: true });
 }
